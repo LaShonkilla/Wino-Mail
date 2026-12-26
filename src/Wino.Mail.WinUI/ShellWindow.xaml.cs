@@ -97,6 +97,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
     {
         AppLockService = appLockService;
         InitializeComponent();
+        if (PersistenceId is { Length: > 0 } persistenceId) WindowPlacementKeeper.AdaptToCurrentDisplays(persistenceId);
         DailyBriefingPaneItem.Label = Translator.DailyBriefing_Menu;
         AgendaPaneItem.Label = Translator.AgendaPane_Title;
 

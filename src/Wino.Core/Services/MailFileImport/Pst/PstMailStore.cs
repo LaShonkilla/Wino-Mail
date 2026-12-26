@@ -4,6 +4,7 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 
 namespace Wino.Core.Services.MailFileImport.Pst;
@@ -15,7 +16,7 @@ internal sealed class PstFolder
 {
     public required uint NodeId { get; init; }
 
-    public required string Name { get; init; }
+    public required string Name { get; set; }
 
     /// <summary>The mail of the folder. Contacts, appointments, tasks and notes are left out.</summary>
     public required IReadOnlyList<PstMessageEntry> Messages { get; init; }
@@ -30,6 +31,8 @@ internal sealed class PstFolder
 internal sealed class PstMailStore : IDisposable
 {
     private const int MaxFolderDepth = 64;
+    private const int MessagesPerFolderForEncoding = 5;
+    private const int MaxMessagesForEncoding = 100;
 
     private static readonly string[] MailClasses = ["IPM.Note", "IPM.Schedule", "IPM.Post", "IPM.Recall", "IPM.Outlook.Recall", "REPORT"];
 
@@ -65,7 +68,15 @@ internal sealed class PstMailStore : IDisposable
     }
 
     public IReadOnlyList<PstFolder> ReadFolders(CancellationToken cancellationToken)
-        => ReadChildren(FindRootNodeId(), [], 0, cancellationToken);
+    {
+        var folders = ReadChildren(FindRootNodeId(), [], 0, cancellationToken);
+
+        // An ANSI file does not say which code page its folder names use; its messages do.
+        if (!_file.IsUnicode && FindMessageEncoding(folders, cancellationToken) is { } encoding)
+            ReadNames(folders, encoding);
+
+        return folders;
+    }
 
     /// <summary>The message as MIME with its read and flagged state.</summary>
     public PstMessage ReadMessage(uint nodeId)
@@ -108,13 +119,12 @@ internal sealed class PstMailStore : IDisposable
             if (PstNodeId.GetType(nodeId) != PstNodeId.TypeFolder || !visited.Add(nodeId) || _file.FindNode(nodeId) is not { } node)
                 continue;
 
-            var name = PstPropertyContext.Read(_file, node).GetString(PstPropertyId.DisplayName);
             var (messages, otherItemCount) = ReadMessages(nodeId);
 
             folders.Add(new PstFolder
             {
                 NodeId = nodeId,
-                Name = string.IsNullOrWhiteSpace(name) ? "?" : name.Trim(),
+                Name = ReadName(node, PstText.DefaultEncoding),
                 Messages = messages,
                 OtherItemCount = otherItemCount,
                 Children = ReadChildren(nodeId, visited, depth + 1, cancellationToken)
@@ -123,6 +133,55 @@ internal sealed class PstMailStore : IDisposable
 
         return folders;
     }
+
+    private string ReadName(PstNode folder, Encoding encoding)
+    {
+        var properties = PstPropertyContext.Read(_file, folder);
+        properties.TextEncoding = encoding;
+
+        return properties.GetString(PstPropertyId.DisplayName) is { } name && !string.IsNullOrWhiteSpace(name) ? name.Trim() : "?";
+    }
+
+    private void ReadNames(IReadOnlyList<PstFolder> folders, Encoding encoding)
+    {
+        foreach (var folder in folders)
+        {
+            if (_file.FindNode(folder.NodeId) is { } node)
+                folder.Name = ReadName(node, encoding);
+
+            ReadNames(folder.Children, encoding);
+        }
+    }
+
+    /// <summary>The code page most of the first messages of the folders were written with.</summary>
+    private Encoding? FindMessageEncoding(IReadOnlyList<PstFolder> folders, CancellationToken cancellationToken)
+    {
+        var codePages = new List<int>();
+
+        foreach (var entry in Flatten(folders).SelectMany(folder => folder.Messages.Take(MessagesPerFolderForEncoding)).Take(MaxMessagesForEncoding))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            try
+            {
+                if (_file.FindNode(entry.NodeId) is { } node
+                    && PstPropertyContext.Read(_file, node).GetInteger(PstPropertyId.MessageCodepage) is { } codePage)
+                    codePages.Add(codePage);
+            }
+            catch (PstFormatException)
+            {
+                // A damaged message says nothing about the others.
+            }
+        }
+
+        return codePages.GroupBy(codePage => codePage)
+            .OrderByDescending(group => group.Count())
+            .Select(group => PstText.GetEncoding(group.Key))
+            .FirstOrDefault(encoding => encoding != null);
+    }
+
+    private static IEnumerable<PstFolder> Flatten(IReadOnlyList<PstFolder> folders)
+        => folders.SelectMany(folder => Flatten(folder.Children).Prepend(folder));
 
     private (List<PstMessageEntry> Messages, int OtherItemCount) ReadMessages(uint folderNodeId)
     {

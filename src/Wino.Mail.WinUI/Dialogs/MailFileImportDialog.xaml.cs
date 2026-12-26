@@ -1,5 +1,6 @@
-using System;
+﻿using System;
 using System.Threading;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Wino.Mail.ViewModels.Data;
@@ -21,7 +22,13 @@ public sealed partial class MailFileImportDialog : ContentDialog
     }
 
     private async void DialogOpened(ContentDialog sender, ContentDialogOpenedEventArgs args)
-        => await Model.LoadAsync(_readCancellation.Token);
+    {
+        await Model.LoadAsync(_readCancellation.Token);
+
+        // Import is disabled when the dialog opens, so the focus went to Cancel. The picker takes it only after its first layout.
+        if (Model.IsReady)
+            DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => AccountPicker.Focus(FocusState.Programmatic));
+    }
 
     private void DialogClosing(ContentDialog sender, ContentDialogClosingEventArgs args)
         => _readCancellation.Cancel();

@@ -76,6 +76,7 @@
             Visibility="{x:Bind Model.IsReady, Mode=OneWay}">
             <StackPanel Spacing="12">
                 <ComboBox
+                    x:Name="AccountPicker"
                     HorizontalAlignment="Stretch"
                     AutomationProperties.AutomationId="MailFileImportAccount"
                     Header="{x:Bind domain:Translator.MailFileImport_Account}"

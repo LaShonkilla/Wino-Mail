@@ -172,8 +172,8 @@ public static class SettingsNavigationInfoProvider
                 Translator.SettingsBackupRestore_Title,
                 Translator.SettingsBackupRestore_Description_Device,
                 WinoIconGlyph.ArrowSyncCircle,
-                // The mail file import is on the Windows page only.
-                searchKeywords: OperatingSystem.IsWindows()
+                // The mail file import is on the desktop pages only.
+                searchKeywords: OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() || OperatingSystem.IsLinux()
                     ? Translator.SettingsSearch_BackupRestore_Keywords + ";" + Translator.SettingsSearch_MailFileImport_Keywords
                     : Translator.SettingsSearch_BackupRestore_Keywords),
             new(WinoPage.AboutPage,

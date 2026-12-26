@@ -112,8 +112,8 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Import mail from an Outlook data file
 - **What:** Reads an Outlook data file (.pst or .ost) and uploads its mail to an account you pick. The folders of the file are created below one new folder, with the original dates, read state, flags and attachments. Contacts, calendars, tasks and notes in the file are not imported.
 - **Where:**
-  - Windows: Settings > General > Backup and restore > "Import mail" > "Choose file". The dialog shows "Account", "New folder for the imported mail" and "Folders to import". Progress and "Cancel" stay on the page, and the import continues when you leave it.
-  - macOS, Linux, iPhone, iPad, Android: not available.
+  - Windows, macOS, Linux: Settings > General > Backup and restore > "Import mail" > "Choose file". The dialog shows "Account", "New folder for the imported mail" and "Folders to import". Progress and "Cancel" stay on the page, and the import continues when you leave it.
+  - iPhone, iPad, Android: not available.
 - **Needs:**
   - An Outlook, Gmail, IMAP or Exchange (EWS or MAPI) account. POP3 and Exchange ActiveSync accounts cannot receive imported mail.
   - An Outlook account asks for one more permission the first time, the same one as moving mail from another account.
@@ -123,7 +123,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Importing the same file into the same folder again skips the mail that is already there, so a cancelled import continues.
   - Mail older than the account's synchronization range is uploaded but not shown in Wino; the dialog says so.
   - "Deleted Items" of the file is not picked at first.
-- **Code:** `src/Wino.Core/Services/MailFileImport/MailFileImportService.cs`, `src/Wino.Core/Services/MailFileImport/Pst/`, `src/Wino.Mail.WinUI/Dialogs/MailFileImportDialog.xaml`
+- **Code:** `src/Wino.Core/Services/MailFileImport/MailFileImportService.cs`, `src/Wino.Core/Services/MailFileImport/Pst/`, `src/Wino.Mail.WinUI/Dialogs/MailFileImportDialog.xaml`, `src/Wino.Mail.MacOS/Infrastructure/AppKitDialogService.MailFileImport.cs`, `src/Wino.Mail.Linux/Views/Dialogs/MailFileImportDialog.cs`
 
 ### Restore a backup
 - **What:** Restores your accounts and settings from a backup file or from your Wino Account.

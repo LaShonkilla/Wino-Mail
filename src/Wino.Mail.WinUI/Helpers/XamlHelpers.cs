@@ -707,12 +707,12 @@ public static class XamlHelpers
             ? Wino.Mail.ViewModels.Collections.MailRowPresentation.ConversationFolderLabel(kind, outsideViewedFolderName)
             : string.Empty;
 
-    public static string GetConversationChildDateText(MailListRowKind kind, MailListThread? thread, IMailListSourceItem? sourceItem)
-        => Wino.Mail.ViewModels.Collections.MailRowPresentation.ConversationChildDateText(
+    public static string GetRowDateText(MailListRowKind kind, MailListThread? thread, IMailListSourceItem? sourceItem, bool isDayInGroupHeader)
+        => Wino.Mail.ViewModels.Collections.MailRowPresentation.RowDateText(
             kind,
             thread,
             sourceItem,
-            PreferencesService?.IsMailListGroupHeadersEnabled ?? true,
+            isDayInGroupHeader,
             CurrentMailTimeFormatPreference);
 
     public static Visibility GetMailItemPreviewTextVisibility(string text)
